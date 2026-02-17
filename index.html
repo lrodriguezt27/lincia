@@ -1,0 +1,884 @@
+<!DOCTYPE html>
+<html lang="es">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>LincIA ContextMind | Adaptive Context Intelligence (ACI)</title>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+
+    <style>
+        :root {
+            /* Palette optimized for modern accessible contrast and vibrancy */
+            --bg-app: #F3F4F6;
+            --surface: #FFFFFF;
+            --border: #E5E7EB;
+            --uvm-red: #C3151C;
+            --uvm-red-hover: #991b1b;
+            --text-main: #111827;
+            --text-sec: #6B7280;
+            --shadow-float: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05);
+            --radius-md: 12px;
+            --radius-lg: 16px;
+        }
+
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            margin: 0;
+            font-family: 'Inter', sans-serif;
+            background: var(--bg-app);
+            height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: var(--text-main);
+            overflow: hidden;
+        }
+
+        .app-container {
+            width: 98vw;
+            height: 96vh;
+            background: var(--surface);
+            border-radius: var(--radius-lg);
+            box-shadow: var(--shadow-float);
+            display: grid;
+            grid-template-columns: 320px 1fr 400px;
+            overflow: hidden;
+            border: 1px solid var(--border);
+        }
+
+        /* --- 1. PANEL FUENTE (Source) --- */
+        .panel-source {
+            background: #F9FAFB;
+            border-right: 1px solid var(--border);
+            padding: 24px;
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+        }
+
+        .header {
+            font-weight: 800;
+            font-size: 1.1rem;
+            color: var(--text-main);
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin-bottom: 5px;
+        }
+
+        .header i {
+            color: var(--uvm-red);
+        }
+
+        .api-config {
+            font-size: 0.75rem;
+            color: var(--text-sec);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 8px;
+            background: #eef2ff;
+            border-radius: 6px;
+            border: 1px solid #e0e7ff;
+            cursor: pointer;
+        }
+
+        .api-config:hover {
+            background: #e0e7ff;
+        }
+
+        .api-key-input {
+            display: none;
+            width: 100%;
+            margin-top: 5px;
+            padding: 8px;
+            border: 1px solid var(--border);
+            border-radius: 6px;
+        }
+
+        .api-key-input.show {
+            display: block;
+        }
+
+        .input-box {
+            flex-grow: 1;
+            border: 1px solid var(--border);
+            background: white;
+            border-radius: var(--radius-md);
+            padding: 15px;
+            display: flex;
+            flex-direction: column;
+            transition: 0.2s;
+            box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.02);
+            position: relative;
+        }
+
+        .input-box:focus-within {
+            border-color: var(--uvm-red);
+        }
+
+        textarea {
+            width: 100%;
+            height: 100%;
+            border: none;
+            outline: none;
+            resize: none;
+            font-size: 0.85rem;
+            color: var(--text-main);
+            line-height: 1.5;
+            background: transparent;
+            font-family: 'Inter', sans-serif;
+        }
+
+        .btn-analyze {
+            background: var(--uvm-red);
+            color: white;
+            border: none;
+            padding: 14px;
+            border-radius: 8px;
+            font-weight: 600;
+            cursor: pointer;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            gap: 8px;
+            transition: all 0.2s ease;
+            box-shadow: 0 4px 6px rgba(195, 21, 28, 0.2);
+        }
+
+        .btn-analyze:hover {
+            background: var(--uvm-red-hover);
+            transform: translateY(-1px);
+        }
+
+        .btn-analyze:active {
+            transform: translateY(0);
+        }
+
+        .btn-analyze:disabled {
+            background: #9ca3af;
+            cursor: not-allowed;
+            transform: none;
+            box-shadow: none;
+        }
+
+        .loader {
+            display: none;
+            animation: spin 1s linear infinite;
+        }
+
+        .btn-analyze.loading .loader {
+            display: block;
+        }
+
+        .btn-analyze.loading span,
+        .btn-analyze.loading i.static {
+            display: none;
+        }
+
+        @keyframes spin {
+            100% {
+                transform: rotate(360deg);
+            }
+        }
+
+        /* --- 2. CEREBRO IA (Core) --- */
+        .panel-core {
+            padding: 30px;
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+            overflow-y: auto;
+            background: white;
+            position: relative;
+        }
+
+        .label {
+            font-size: 0.75rem;
+            font-weight: 700;
+            color: var(--text-sec);
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .insight-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+            margin-bottom: 10px;
+        }
+
+        .insight-tag {
+            background: #F3F4F6;
+            border-radius: 8px;
+            padding: 10px;
+            font-size: 0.85rem;
+            font-weight: 600;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .insight-tag.positive {
+            background: #ECFDF5;
+            color: #047857;
+        }
+
+        .insight-tag.negative {
+            background: #FEF2F2;
+            color: #B91C1C;
+        }
+
+        .insight-tag.neutral {
+            background: #EFF6FF;
+            color: #1D4ED8;
+        }
+
+        .routes-list {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+
+        .route-card {
+            border: 1px solid var(--border);
+            border-radius: var(--radius-md);
+            padding: 16px;
+            cursor: pointer;
+            transition: all 0.2s;
+            background: white;
+            display: flex;
+            align-items: flex-start;
+            gap: 15px;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .route-card::before {
+            content: '';
+            position: absolute;
+            left: 0;
+            top: 0;
+            bottom: 0;
+            width: 4px;
+            background: var(--uvm-red);
+            opacity: 0;
+            transition: 0.2s;
+        }
+
+        .route-card:hover {
+            border-color: var(--uvm-red);
+            box-shadow: 0 8px 20px rgba(0, 0, 0, 0.06);
+            transform: translateY(-2px);
+        }
+
+        .route-card:hover::before {
+            opacity: 1;
+        }
+
+        .route-icon {
+            width: 36px;
+            height: 36px;
+            background: #FEF2F2;
+            color: var(--uvm-red);
+            border-radius: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.1rem;
+            flex-shrink: 0;
+        }
+
+        .route-info {
+            flex: 1;
+        }
+
+        .route-info h3 {
+            margin: 0 0 6px 0;
+            font-size: 0.95rem;
+            font-weight: 600;
+        }
+
+        .route-info p {
+            margin: 0;
+            font-size: 0.85rem;
+            color: var(--text-sec);
+            line-height: 1.5;
+        }
+
+        .manual-box {
+            margin-top: auto;
+            border-top: 1px solid var(--border);
+            padding-top: 20px;
+        }
+
+        .manual-input-wrapper {
+            display: flex;
+            gap: 8px;
+            background: #F9FAFB;
+            padding: 8px;
+            border-radius: 8px;
+            border: 1px solid var(--border);
+            border: 1px solid var(--border);
+        }
+
+        .manual-input-wrapper:focus-within {
+            border-color: var(--uvm-red);
+        }
+
+        .manual-input {
+            flex-grow: 1;
+            border: none;
+            background: transparent;
+            outline: none;
+            font-size: 0.9rem;
+            font-family: 'Inter', sans-serif;
+        }
+
+        .btn-send {
+            background: white;
+            border: 1px solid var(--border);
+            width: 36px;
+            height: 36px;
+            border-radius: 6px;
+            cursor: pointer;
+            color: var(--text-main);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: 0.2s;
+        }
+
+        .btn-send:hover {
+            background: var(--uvm-red);
+            color: white;
+            border-color: var(--uvm-red);
+        }
+
+        .empty-state {
+            text-align: center;
+            color: #9CA3AF;
+            margin-top: 60px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        .empty-state i {
+            font-size: 3rem;
+            margin-bottom: 15px;
+            opacity: 0.2;
+        }
+
+        .empty-state h3 {
+            margin: 0 0 5px 0;
+            color: var(--text-main);
+            font-size: 1rem;
+        }
+
+        .empty-state p {
+            margin: 0;
+            font-size: 0.85rem;
+            max-width: 250px;
+        }
+
+        /* --- 3. WIDGET --- */
+        .panel-widget {
+            border-left: 1px solid var(--border);
+            background: #F8FAFC;
+            display: flex;
+            flex-direction: column;
+            position: relative;
+        }
+
+        .widget-header {
+            padding: 16px;
+            background: white;
+            border-bottom: 1px solid var(--border);
+            font-size: 0.8rem;
+            font-weight: 700;
+            color: var(--text-sec);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        #chat-widget {
+            width: 100%;
+            height: 100%;
+            border: none;
+        }
+
+        /* Toast & Feedback */
+        .toast {
+            position: fixed;
+            bottom: 40px;
+            left: 50%;
+            transform: translateX(-50%) translateY(100px);
+            background: #1F2937;
+            color: white;
+            padding: 12px 24px;
+            border-radius: 50px;
+            font-weight: 500;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            transition: 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            opacity: 0;
+            z-index: 2000;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.2);
+            font-size: 0.9rem;
+        }
+
+        .toast.visible {
+            transform: translateX(-50%) translateY(0);
+            opacity: 1;
+        }
+
+        .arrow-overlay {
+            position: absolute;
+            top: 50%;
+            left: -20px;
+            background: var(--uvm-red);
+            color: white;
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            box-shadow: 0 4px 15px rgba(195, 21, 28, 0.4);
+            z-index: 100;
+            opacity: 0;
+            transform: translateX(-20px);
+            transition: 0.4s;
+            pointer-events: none;
+        }
+
+        .arrow-overlay.active {
+            opacity: 1;
+            transform: translateX(0);
+        }
+
+        /* Scrollbar styling */
+        ::-webkit-scrollbar {
+            width: 6px;
+        }
+
+        ::-webkit-scrollbar-track {
+            background: transparent;
+        }
+
+        ::-webkit-scrollbar-thumb {
+            background: #D1D5DB;
+            border-radius: 3px;
+        }
+
+        ::-webkit-scrollbar-thumb:hover {
+            background: #9CA3AF;
+        }
+
+        @media (max-width: 1024px) {
+            .app-container {
+                grid-template-columns: 1fr 1fr;
+            }
+
+            .panel-widget {
+                display: none;
+            }
+
+            /* Hide widget on tablet for now or stack it */
+        }
+
+        @media (max-width: 768px) {
+            body {
+                height: auto;
+                padding: 20px;
+                overflow-y: auto;
+            }
+
+            .app-container {
+                display: flex;
+                flex-direction: column;
+                height: auto;
+                min-height: 90vh;
+                width: 100%;
+            }
+
+            .panel-source,
+            .panel-core {
+                height: 500px;
+                border-right: none;
+                border-bottom: 1px solid var(--border);
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+    <div class="app-container">
+
+        <!-- INGESTA -->
+        <div class="panel-source">
+            <div class="header">
+                <i class="fas fa-brain"></i>
+                <span>LINCIA CONTEXTMIND</span>
+            </div>
+
+            <div class="api-config" id="apiConfigBtn" title="Configurar API Key">
+                <span><i class="fas fa-key"></i> Configuración API</span>
+                <i class="fas fa-chevron-down" style="font-size: 0.7rem;"></i>
+            </div>
+            <input type="password" id="apiKeyInput" class="api-key-input" placeholder="Pega tu Gemini API Key aquí...">
+
+            <div class="input-box">
+                <textarea id="chatInput" placeholder="Pega el historial de chat aquí para analizar..."></textarea>
+            </div>
+
+            <button id="btnAnalyze" class="btn-analyze">
+                <i class="fas fa-search static"></i>
+                <i class="fas fa-circle-notch loader"></i>
+                <span>ANALIZAR CONTEXTO IA</span>
+            </button>
+        </div>
+
+        <!-- CEREBRO IA -->
+        <div class="panel-core">
+            <div class="label">
+                <span>Adaptive Context Intelligence (ACI)</span>
+                <div style="display:flex; align-items:center; gap:5px;">
+                    <i class="fas fa-shield-alt" style="color:var(--uvm-red)"></i>
+                    <span style="font-size:0.65rem; color:var(--text-sec)">Modo Integridad</span>
+                </div>
+            </div>
+
+            <div id="resultsArea">
+                <div class="empty-state">
+                    <i class="fas fa-robot"></i>
+                    <h3>Esperando Análisis</h3>
+                    <p>Introduce un historial de chat para detectar intenciones y generar rutas de respuesta.</p>
+                </div>
+            </div>
+
+            <div class="manual-box">
+                <div class="label" style="margin-bottom:8px;">Petición Específica</div>
+                <div class="manual-input-wrapper">
+                    <input type="text" id="manualInput" class="manual-input"
+                        placeholder="Ej: Argumenta calidad vs costo...">
+                    <button class="btn-send" id="btnManualSend">
+                        <i class="fas fa-paper-plane"></i>
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- WIDGET -->
+        <div class="panel-widget">
+            <div class="widget-header">
+                <span><i class="fas fa-circle" style="color:#10B981; font-size:8px; margin-right:5px;"></i> LINCIA
+                    SISTEMA ACTIVO</span>
+            </div>
+
+            <!-- Widget Container -->
+            <div id="chat-widget" data-project-id="35"></div>
+            <script async src="https://app.genaitechstudio.com/widget/widget.js"></script>
+
+            <div class="arrow-overlay" id="arrowInd">
+                <i class="fas fa-chevron-right"></i>
+            </div>
+        </div>
+
+    </div>
+
+    <!-- TOAST -->
+    <div id="toast" class="toast">
+        <i class="fas fa-check-circle" style="color:#34D399;"></i>
+        <span>Mensaje copiado al portapapeles.</span>
+    </div>
+
+    <script>
+        // Default API Key from User Request
+        const DEFAULT_API_KEY = "AIzaSyBLcFHEi1JgsO5ORmp3k0-0Y17Gcmn6FO0";
+
+        // Element Refs
+        const els = {
+            chatInput: document.getElementById('chatInput'),
+            btnAnalyze: document.getElementById('btnAnalyze'),
+            resultsArea: document.getElementById('resultsArea'),
+            manualInput: document.getElementById('manualInput'),
+            btnManualSend: document.getElementById('btnManualSend'),
+            toast: document.getElementById('toast'),
+            arrowInd: document.getElementById('arrowInd'),
+            apiConfigBtn: document.getElementById('apiConfigBtn'),
+            apiKeyInput: document.getElementById('apiKeyInput')
+        };
+
+        // State
+        let currentStrategies = [];
+        let cleanApiKey = localStorage.getItem('lincia_api_key') || DEFAULT_API_KEY;
+
+        // Init
+        document.addEventListener('DOMContentLoaded', () => {
+            if (cleanApiKey) els.apiKeyInput.value = cleanApiKey;
+
+            // Event Listeners
+            els.btnAnalyze.addEventListener('click', analyzeChat);
+            els.btnManualSend.addEventListener('click', executeManual);
+
+            // Allow Enter key in manual input
+            els.manualInput.addEventListener('keypress', (e) => {
+                if (e.key === 'Enter') executeManual();
+            });
+
+            // Toggle API Config
+            els.apiConfigBtn.addEventListener('click', () => {
+                els.apiKeyInput.classList.toggle('show');
+            });
+
+            // Save API Key on change
+            els.apiKeyInput.addEventListener('input', (e) => {
+                cleanApiKey = e.target.value.trim();
+                localStorage.setItem('lincia_api_key', cleanApiKey);
+            });
+        });
+
+        // API Logic
+        const API_MODELS = [
+            "gemini-1.5-flash",
+            "gemini-1.5-pro",
+            "gemini-1.0-pro"
+        ];
+
+        async function analyzeChat() {
+            const chat = els.chatInput.value.trim();
+            if (chat.length < 5) {
+                showToast("⚠️ Por favor ingresa un historial de chat válido.", true);
+                return;
+            }
+
+            if (!cleanApiKey) {
+                showToast("⚠️ Falta la API Key. Configúrala arriba.", true);
+                els.apiKeyInput.classList.add('show');
+                els.apiKeyInput.focus();
+                return;
+            }
+
+            setLoading(true);
+
+            const systemPrompt = `Eres un auditor de ventas experto para UVM. 
+            REGLA DE ORO: NO puedes asegurar, prometer ni inventar beneficios, becas adicionales o descuentos que no aparezcan confirmados en el historial de chat. 
+            Si el cliente pide descuento y no hay uno disponible en el chat, tu estrategia debe ser "Venta de Valor" o "Explicación de Inversión", NUNCA ofrecer algo extra.
+            Genera 3 rutas de respuesta en JSON con los campos: sentiment (string), intent (string), strategies (array de objetos con title, desc, icon (font awesome class), instruction).`;
+
+            const userQuery = `Analiza este chat y devuelve un JSON. CHAT: ${chat}`;
+
+            const payload = {
+                contents: [{ parts: [{ text: userQuery }] }],
+                systemInstruction: { parts: [{ text: systemPrompt }] },
+                generationConfig: {
+                    responseMimeType: "application/json",
+                    responseSchema: {
+                        type: "OBJECT",
+                        properties: {
+                            sentiment: { type: "string" },
+                            intent: { type: "string" },
+                            strategies: {
+                                type: "ARRAY",
+                                items: {
+                                    type: "OBJECT",
+                                    properties: {
+                                        title: { type: "string" },
+                                        desc: { type: "string" },
+                                        icon: { type: "string" },
+                                        instruction: { type: "string" }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            };
+
+            let lastError = null;
+            let success = false;
+
+            // Try models in order
+            for (const model of API_MODELS) {
+                try {
+                    const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${cleanApiKey}`;
+                    console.log(`Trying model: ${model}`);
+
+                    const response = await fetch(url, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify(payload)
+                    });
+
+                    if (!response.ok) {
+                        const errData = await response.json();
+                        throw new Error(errData.error?.message || `API Error: ${response.status}`);
+                    }
+
+                    const data = await response.json();
+                    const text = data.candidates?.[0]?.content?.parts?.[0]?.text;
+
+                    if (!text) throw new Error("La IA no devolvió respuesta texto.");
+
+                    const analysis = JSON.parse(text);
+                    renderResults(analysis);
+                    success = true;
+                    showToast(`Análisis completado con ${model}`);
+                    break; // Exit loop on success
+
+                } catch (error) {
+                    console.warn(`Failed with ${model}:`, error);
+                    lastError = error;
+                    // Continue to next model
+                }
+            }
+
+            if (!success) {
+                console.error("All models failed:", lastError);
+                showToast(`Error: ${lastError.message.substring(0, 40)}...`, true);
+            }
+
+            setLoading(false);
+        }
+
+        function renderResults(data) {
+            if (data.sentiment?.toLowerCase().includes('pos')) colorClass = 'positive';
+            else if (data.sentiment?.toLowerCase().includes('neg') || data.sentiment?.toLowerCase().includes('mal')) colorClass = 'negative';
+
+            currentStrategies = [];
+
+            let html = `
+                <div class="insight-grid">
+                    <div class="insight-tag ${colorClass}">
+                        <i class="fas fa-brain"></i> ${data.sentiment || 'Analizado'}
+                    </div>
+                    <div class="insight-tag neutral">
+                        <i class="fas fa-bullseye"></i> ${data.intent || 'Detección'}
+                    </div>
+                </div>
+                <div class="routes-list">
+            `;
+
+            data.strategies.forEach((s, index) => {
+                currentStrategies.push(s.instruction);
+                html += `
+                    <div class="route-card" role="button" tabindex="0" onclick='handleStrategyClick(${index})'>
+                        <div class="route-icon"><i class="${s.icon || 'fas fa-bolt'}"></i></div>
+                        <div class="route-info">
+                            <h3>${s.title}</h3>
+                            <p>${s.desc}</p>
+                        </div>
+                    </div>
+                `;
+            });
+
+            html += `</div>`;
+            els.resultsArea.innerHTML = html;
+        }
+
+        function handleStrategyClick(index) {
+            if (currentStrategies[index]) {
+                prepareClipboard(currentStrategies[index]);
+            }
+        }
+
+        function executeManual() {
+            const val = els.manualInput.value.trim();
+            if (!val) return;
+            prepareClipboard(val);
+            els.manualInput.value = ''; // Clean input
+        }
+
+        function prepareClipboard(instruction) {
+            const chat = els.chatInput.value;
+
+            const finalPrompt = `CONTEXTO: "${chat}"\n` +
+                `MISIÓN: Responder como experto UVM.\n` +
+                `INSTRUCCIÓN CLAVE: ${instruction}\n\n` +
+                `REGLAS DE INTEGRIDAD:\n` +
+                `1. NO inventar beneficios.\n` +
+                `2. Tono profesional y empático.\n` +
+                `3. Respuesta directa para copiar y pegar.\n\n` +
+                `RESPUESTA SUGERIDA:`;
+
+            // Use modern Clipboard API
+            navigator.clipboard.writeText(finalPrompt).then(() => {
+                showToast("Ruta copiada al portapapeles.");
+                triggerVisualFeedback();
+            }).catch(err => {
+                console.error('Async: Could not copy text: ', err);
+                // Fallback
+                fallbackCopyTextToClipboard(finalPrompt);
+            });
+        }
+
+        function fallbackCopyTextToClipboard(text) {
+            var textArea = document.createElement("textarea");
+            textArea.value = text;
+            textArea.style.top = "0";
+            textArea.style.left = "0";
+            textArea.style.position = "fixed";
+            document.body.appendChild(textArea);
+            textArea.focus();
+            textArea.select();
+
+            try {
+                var successful = document.execCommand('copy');
+                if (successful) {
+                    showToast("Ruta copiada (Fallback).");
+                    triggerVisualFeedback();
+                } else {
+                    showToast("Error al copiar.", true);
+                }
+            } catch (err) {
+                showToast("Error crítico al copiar.", true);
+            }
+            document.body.removeChild(textArea);
+        }
+
+        function showToast(msg, isError = false) {
+            const icon = els.toast.querySelector('i');
+            const span = els.toast.querySelector('span');
+
+            icon.className = isError ? 'fas fa-exclamation-circle' : 'fas fa-check-circle';
+            icon.style.color = isError ? '#F87171' : '#34D399';
+
+            span.innerText = msg;
+            els.toast.classList.add('visible');
+
+            // Cancel previous timeout if needed (simple implementation)
+            setTimeout(() => els.toast.classList.remove('visible'), 3000);
+        }
+
+        function triggerVisualFeedback() {
+            els.arrowInd.classList.add('active');
+            setTimeout(() => els.arrowInd.classList.remove('active'), 1500);
+        }
+
+        function setLoading(isLoading) {
+            if (isLoading) {
+                els.btnAnalyze.classList.add('loading');
+                els.btnAnalyze.disabled = true;
+            } else {
+                els.btnAnalyze.classList.remove('loading');
+                els.btnAnalyze.disabled = false;
+            }
+        }
+
+    </script>
+</body>
+
+</html>
